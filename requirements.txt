@@ -1,0 +1,30 @@
+# PyTorch / torchvision are installed separately (see README); Colab has them preinstalled
+# PL: PyTorch / torchvision instalujemy osobno; na Colabie są preinstalowane
+
+# Training framework and experiment tracking
+# PL: Framework treningowy i śledzenie eksperymentów
+lightning>=2.4
+torchmetrics>=1.4
+comet_ml>=3.40
+
+# Data handling, classical ML, plots
+# PL: Dane, klasyczne ML (baseline'y), wykresy
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+seaborn
+pyyaml
+tqdm
+
+# Model inspection
+# PL: Inspekcja modelu (Grad-CAM, embeddingi)
+captum
+grad-cam
+umap-learn
+torchinfo
+
+# Jupyter kernel for VS Code
+# PL: Kernel Jupytera dla VS Code
+ipykernel
