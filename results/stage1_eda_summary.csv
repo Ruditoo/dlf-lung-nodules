@@ -1,0 +1,16 @@
+,value
+lesions,2681.0
+patients,875.0
+scans,883.0
+single_reader_frac,0.298
+"indeterminate_frac_[2.5,3.5]",0.515
+mean_exactly_3_frac,0.242
+naive_kept,2031.0
+naive_malignant_frac,0.326
+crosses_boundary_frac_(>=2 readers),0.231
+spearman_diameter_malignancy,0.519
+spearman_diameter_malignancy_indeterminate,0.297
+auc_diameter_only_naive_subset,0.891
+thick_slice_frac,0.138
+padded_frac,0.136
+patients_with_>1_lesion,581.0
