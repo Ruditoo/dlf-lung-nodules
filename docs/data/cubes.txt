@@ -1,0 +1,119 @@
+# cubes.txt
+
+One cube per lesion: a 96 mm box of the scan with the lump at its centre, cut out
+of the DICOM pixels and resampled to 1 mm voxels. A model sees the cube instead of
+the whole scan, so every input has the same size and no code has to know where in
+the body the lesion sits. Built from `data/lesions.csv` and the archive's pixels.
+
+## Content
+
+| Item                 | Value                                  |
+|----------------------|----------------------------------------|
+| Files                | 2,681                                  |
+| Patients             | 875                                    |
+| Array                | int16, shape `(96, 96, 96)`            |
+| Voxel size           | 1 mm in every direction                |
+| Size per cube        | 1.77 MB                                |
+| Total                | 4.5 GiB                                |
+| Hounsfield units     | clipped to −1024 … 3071                |
+| Padded with air      | 364 cubes (13.6%)                      |
+| Record               | `cubes.csv` next to the cubes          |
+
+## The array
+
+```python
+import numpy as np
+cube = np.load("data/cubes/LIDC-IDRI-0001_s1_l01.npy")   # (96, 96, 96), int16
+```
+
+- The three axes are `[depth, row, column]`.
+- Axis 0 grows towards the head, one 1 mm step per index.
+- Axis 1 grows towards the patient's back, axis 2 towards the patient's left.
+  Prone scans are turned 180° in plane before they are written, so every cube uses
+  the same directions as a scan taken lying on the back.
+- The lesion centre falls between voxels 47 and 48 of each axis, so the box is
+  exactly ±48 mm around it and no voxel sits precisely on the centre.
+- Values are Hounsfield units: air −1000, lung about −850, fat about −100,
+  soft tissue about +40, bone above +400. The scale is physical, so a threshold
+  means the same thing in every cube.
+- Everything below −1024 became −1024 and everything above 3071 became 3071; see
+  the notes below.
+
+## cubes.csv
+
+| Column             | Unit | Meaning |
+|--------------------|------|---------|
+| `lesion_id`        | —    | the lesion, matching `data/lesions.csv` |
+| `cube_file`        | —    | file name, `<lesion_id>.npy` |
+| `scan_id`          | —    | DICOM series the cube was cut from |
+| `pad_z_low_mm`     | mm   | air-filled voxel layers below the lesion, towards the feet |
+| `pad_z_high_mm`    | mm   | layers above it, towards the head |
+| `pad_in_plane_mm`  | mm   | the worst of the four picture edges, not the sum |
+| `hu_min`           | HU   | lowest value in the cube |
+| `hu_max`           | HU   | highest value in the cube |
+
+The padding columns are counted in whole 1 mm layers, so they are exact: a cube
+whose `pad_*` values are all `0.0` was cut entirely from measurements, and a cube
+with `6.0` has six invented layers on the worst side.
+
+## How the values are made
+
+- **Hounsfield units.** A CT file stores integers on a scale the scanner chose.
+  Two header numbers turn them into Hounsfield units: `HU = stored × slope +
+  intercept`. Slopes here are all 1.0 and intercepts are −1024, −1000 or 0, so the
+  conversion cannot be skipped or hardcoded.
+- **Resampling.** The raw grid is uneven: a slice every 0.6–5 mm and a pixel 0.46–
+  0.9 mm wide. Each cube is interpolated linearly onto a 1 mm grid, which keeps a
+  3 mm lesion visible and makes cubes from different scans comparable. On a 2.5 mm
+  stack the cube is smooth rather than blocky, but it carries no more real detail
+  than the original slices.
+- **Padding.** Where the 96 mm box reaches past the top or bottom of the scan, or
+  past the edge of the picture, the missing space is air (−1024 HU) and counted in
+  `cubes.csv`: 24 cubes below the lesion, 156 above it, 191 at a picture edge (7 of
+  them also reach the top or bottom), 364 in total, at most 40 mm on one side.
+- **Prone scans.** Twelve scans were taken face down; their pictures are the supine
+  ones rotated 180° in plane. The finished cube is turned back, so the lesion stays
+  at the centre and the anatomy faces the same way as in every other cube.
+- **Duplicates.** Two scans (0085, 0146) are two acquisitions stitched into one
+  series that overlap by a single slice. One of the two is kept — the one from the
+  acquisition already in progress below, chosen by the lowest instance number — so
+  the same file is used on every machine.
+
+## Known data issues
+
+- **Padding.** 364 cubes are partly invented air, up to 40 mm on one side. Filter
+  with `cubes.csv` (`pad_*` all zero) if a task should not see invented space.
+- **Air and padding look the same.** Because values are clipped at −1024, a padded
+  layer and real air inside the body carry the same number. The only record of what
+  was invented is `cubes.csv`, not the array.
+- **Clipping.** Scanners write −2000, −2048 or −3024 outside the patient, in the
+  corners of their circular field. Those values were clipped to −1024, as was
+  anything above 3071, so no cube contains a value outside a CT's range.
+- **Downsampling.** Scans with 0.46 mm pixels are reduced by about 2.2× to reach
+  1 mm, with plain linear interpolation and no blurring first. Tiny calcifications
+  and one-pixel spicules can lose contrast; this is a normal trade for a course and
+  is shared with many public pipelines.
+- **Thick scans.** Slices up to 5 mm apart are interpolated to 1 mm. The cube is
+  continuous but a lesion smaller than a slice can be smeared; `data/lesions.csv`
+  carries `slice_thickness_mm` and `thin_slices` if that matters for a task.
+- **Nothing is re-measured here.** The cube inherits the lesion table as it is: the
+  mean of the readers' diameters, the mean of their centres, and the known table
+  issues (the stray island in `LIDC-IDRI-0078_s1_l04`, the two over-merged
+  patients) apply unchanged.
+
+
+## Citation and licence
+
+Data: Armato III, S. G., McLennan, G., Bidaut, L., et al. (2015).
+*Data From LIDC-IDRI* [Data set]. The Cancer Imaging Archive.
+<https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX>
+
+Annotations: Armato III, S. G., McLennan, G., Bidaut, L., et al. (2011). The Lung
+Image Database Consortium (LIDC) and Image Database Resource Initiative (IDRI): a
+completed reference database of lung nodules on CT scans. *Medical Physics*, 38(2),
+915–931. <https://doi.org/10.1118/1.3528204>
+
+Licence: CC BY 3.0. Publications must also acknowledge: "The authors acknowledge
+the National Cancer Institute and the Foundation for the National Institutes of
+Health, and their critical role in the creation of the free publicly available
+LIDC/IDRI Database used in this study."

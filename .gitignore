@@ -1,0 +1,46 @@
+# Data: too large, not ours to redistribute
+# PL: Dane: za duże, nie nasze do publikowania
+data/*
+!data/splits/
+*.npy
+
+# Course materials: not ours to publish in a public repo
+# PL: Materiały prowadzącego: nie publikujemy ich w publicznym repo
+docs/data/project_specification.*
+
+# Model checkpoints
+# PL: Checkpointy modeli
+models/*
+!models/.gitkeep
+*.ckpt
+*.pt
+*.pth
+
+# Experiment tracking and logs
+# PL: Logi eksperymentów
+comet_logs/
+lightning_logs/
+.comet.config
+
+# Secrets (API keys)
+# PL: Sekrety (klucze API)
+.env
+*.key
+
+# Python / virtual environments
+# PL: Pliki Pythona i środowiska wirtualne
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# OS / editor junk
+# PL: Śmieci systemowe i edytora
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+.vscode/

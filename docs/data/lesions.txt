@@ -1,0 +1,122 @@
+# lesions.txt
+
+One row per lesion: a lump in the lung that at least one radiologist outlined at
+3 mm wide or more. Built from the DICOM headers, the radiologist XML annotations
+and `_download/series_index.json` of the LIDC-IDRI archive.
+
+## Content
+
+| Item     | Value    |
+|----------|----------|
+| Rows     | 2,681    |
+| Patients | 875      |
+| Scans    | 883      |
+| Columns  | 30       |
+| Size     | 0.9 MB   |
+
+Values holding several numbers are written as text separated by semicolons, for
+example `2;3;4;4`.
+
+## Columns
+
+| Column                     | Unit | Meaning |
+|----------------------------|------|---------|
+| `patient`                  | —    | patient code, e.g. `LIDC-IDRI-0001` |
+| `scan_id`                  | —    | DICOM series identifier of the scan; also its folder name |
+| `lesion_id`                | —    | `<patient>_s<scan number>_l<lesion number>`, numbering by depth then left to right |
+| `cube_file`                | —    | the lesion identifier with `.npy` appended; the cube itself is not built yet |
+| `z_patient_mm`             | mm   | depth of the centre, in the scan's own patient coordinate system, as in `ImagePositionPatient` |
+| `x_px`                     | px   | horizontal position of the centre, from the left edge of the 512-pixel image |
+| `y_px`                     | px   | vertical position of the centre, from the top edge |
+| `diameter_mm`              | mm   | mean of the radiologists' own diameters |
+| `diameter_per_reader_mm`   | mm   | one diameter per radiologist, in session order |
+| `n_readers`                | —    | how many radiologists outlined this lesion (1 to 4) |
+| `n_micronodule_readers`    | —    | how many *other* radiologists called the same spot `< 3 mm` instead |
+| `n_slices`                 | —    | how many distinct slices the lesion appears on |
+| `area_per_slice_mm2`       | mm²  | area of the largest outline on each slice, shallowest first |
+| `is_mass`                  | 0/1  | 1 when `diameter_mm` is above 30 mm |
+| `slice_thickness_mm`       | mm   | thickness of each slice of the scan |
+| `slice_spacing_mm`         | mm   | distance between neighbouring slices; smaller than the thickness means they overlap |
+| `pixel_spacing_mm`         | mm   | millimetres per pixel, the same in both directions in every scan here |
+| `malignancy_votes`         | 1–5  | suspicion, 1 almost certainly benign to 5 highly suspicious, one per radiologist |
+| `subtlety_votes`           | 1–5  | how hard the lesion was to find, 1 hardest to 5 obvious |
+| `calcification_votes`      | 1–6  | kind of calcification; 6 means none |
+| `sphericity_votes`         | 1–5  | how round the outline is, 1 least to 5 most |
+| `margin_votes`             | 1–5  | how well defined the edge is, 1 least to 5 best |
+| `lobulation_votes`         | 1–5  | how bumpy the outline is, 1 smooth |
+| `spiculation_votes`        | 1–5  | how spiky the outline is, 1 smooth |
+| `texture_votes`            | 1–5  | how solid the lesion looks, 1 non-solid to 5 solid |
+| `thin_slices`              | 0/1  | 1 when slices are at most 2.5 mm thick and evenly spaced |
+| `has_duplicate_slices`     | 0/1  | 1 when two files in the scan sit at the same depth |
+| `is_prone`                 | 0/1  | 1 when the patient lay face down: the picture is the supine one rotated 180° in plane, so both axes are negated |
+| `duplicate_read_sheets`    | 0/1  | 1 when the archive holds several copies of this scan's annotation file |
+| `internal_structure_votes` | 1–4  | what the lesion is made of: 1 soft tissue, 2 fluid, 3 fat, 4 air |
+
+Vote columns carry one number per radiologist, in session order, which carries no
+meaning across scans. `n_micronodule_readers` counts only readers who did not
+outline the lesion themselves, so `n_readers + n_micronodule_readers` never exceeds
+four: every radiologist either drew a lesion at that spot or called it `< 3 mm`.
+
+## How the values are measured
+
+- Diameter is the longest straight line between two points of the outline on the
+  slice where the lesion is widest; the row keeps the mean over radiologists.
+  It is not the side of a bounding box.
+- Area is the polygon through the pixel centres, so it is slightly smaller than
+  `extent_x × extent_y` of the same outline would suggest. For a cavitary nodule
+  it is the outer outline, hole included: radiologists' exclusion contours are
+  skipped.
+- The centre is the mean of the radiologists' own 3D centres, each weighted by the
+  area of the slice it sits on. It is the origin of the cube to be cut around the
+  lesion, and it can differ from the widest slice's centre.
+- `x_px` and `y_px` follow from that centre; they are not independent of `z_patient_mm`.
+- Two outlines are one lesion when their centres are closer together than the sum
+  of their two radii and they appear on at least one of the same slices. Merging is
+  transitive. Two outlines from the same radiologist are never merged, and a group
+  that transitive chaining pushes past four readers or gives one radiologist twice
+  is split again by shrinking that radius; 26 groups needed it.
+- A lesion is kept when at least one of its outlines is 3 mm wide or more, so
+  `diameter_mm` can fall below 3 mm.
+- Copies of the same annotation file are merged before any of this, so their
+  readings are counted once. Tables built before 2026-11-26 let `< 3 mm`
+  micronodules into that merge and inflated `diameter_per_reader_mm` with zeros.
+
+## Known data issues
+
+- **Micronodules.** The dataset also marks findings as `< 3 mm`. Those are single
+  points and are never merged into a lesion here; they only feed
+  `n_micronodule_readers`, and only when they sit inside the scan's depth range, lie
+  within one slice of the lesion's own depth range, and were marked by a radiologist
+  who did not outline the lesion.
+- **Two unscored lesions.** In two read sheets (`044.xml`, `191.xml`, patients
+  `LIDC-IDRI-0305` and `LIDC-IDRI-0447`) one radiologist marked a lesion of 3 mm or
+  more but forgot the attributes. Those rows have fewer votes than `n_readers`.
+- **Lobulation and spiculation in the earliest cases.** TCIA reports that for a
+  subset of about 100 of the initial 399 pilot cases, the five sites applied two
+  different rating scales to these two attributes. The pilot case numbers do not
+  match today's `LIDC-IDRI-####` codes, and the mapping table was not downloaded,
+  so no column flags those rows: treat both attributes with care across the whole
+  table.
+- **Duplicate slices.** Three scans here store two files at the same depth; the
+  duplicate is dropped from the stack, so `has_duplicate_slices` is 1 when it happens.
+- **Prone scans.** Twelve scans were taken with the patient face down. The slice is
+  still axial, so depth is still depth, but the picture is rotated 180° in plane
+  (`ImageOrientationPatient = -1,0,0,0,-1,0`), so both axes need flipping.
+- **Out-of-scale attributes.** `internal_structure_votes` holds one `0` and one `5`
+  in this archive, values the published scale does not define.
+
+## Citation and licence
+
+Data: Armato III, S. G., McLennan, G., Bidaut, L., et al. (2015).
+*Data From LIDC-IDRI* [Data set]. The Cancer Imaging Archive.
+<https://doi.org/10.7937/K9/TCIA.2015.LO9QL9SX>
+
+Annotations: Armato III, S. G., McLennan, G., Bidaut, L., et al. (2011). The Lung
+Image Database Consortium (LIDC) and Image Database Resource Initiative (IDRI): a
+completed reference database of lung nodules on CT scans. *Medical Physics*, 38(2),
+915–931. <https://doi.org/10.1118/1.3528204>
+
+Licence: CC BY 3.0. Publications must also acknowledge: "The authors acknowledge
+the National Cancer Institute and the Foundation for the National Institutes of
+Health, and their critical role in the creation of the free publicly available
+LIDC/IDRI Database used in this study."
