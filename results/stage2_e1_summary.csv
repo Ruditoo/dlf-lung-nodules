@@ -1,0 +1,7 @@
+model,K,cv_mae_mean,repeat_sd_mae,fold_sd_mae,cv_auc_mean,repeat_sd_auc,train_fraction,trainings_per_experiment
+B1_diameter,3,0.5876,0.0002,0.0148,0.8911,0.0004,0.6667,3
+B1_diameter,5,0.5875,0.0002,0.0164,0.8912,0.0009,0.8,5
+B1_diameter,10,0.5876,0.0001,0.0269,0.8918,0.0008,0.9,10
+B2_boosting,3,0.4827,0.0046,0.0116,0.922,0.0031,0.6667,3
+B2_boosting,5,0.4795,0.0041,0.0161,0.9244,0.0033,0.8,5
+B2_boosting,10,0.4764,0.0027,0.0308,0.9261,0.0026,0.9,10

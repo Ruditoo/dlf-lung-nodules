@@ -194,3 +194,151 @@ def load_metadata(data_dir: str | Path = "data") -> pd.DataFrame:
     df["scans_per_patient"] = df.groupby("patient")["scan_id"].transform("nunique")
 
     return df
+
+
+# ===========================================================================
+# Stage 3: image pipeline for the 2.5D model
+# PL: Etap 3: przetwarzanie obrazów dla modelu 2.5D
+# ===========================================================================
+import torch
+import torch.nn.functional as F
+import lightning as L
+from torch.utils.data import DataLoader, Dataset
+
+# Lung window from the specification and ImageNet statistics (needed by the pretrained ResNet).
+# PL: Okno płucne ze specyfikacji i statystyki ImageNet (potrzebne pretrenowanemu ResNetowi).
+LUNG_WINDOW: tuple[float, float] = (-1000.0, 400.0)
+IMAGENET_MEAN = torch.tensor([0.485, 0.456, 0.406]).view(3, 1, 1)
+IMAGENET_STD = torch.tensor([0.229, 0.224, 0.225]).view(3, 1, 1)
+CACHE_PAD = 4   # air border added around cached planes so that random shifts never leave the array
+                # PL: ramka powietrza dookoła płaszczyzn, żeby losowe przesunięcia nie wychodziły poza tablicę
+
+
+def central_planes(cube: np.ndarray) -> np.ndarray:
+    """Three orthogonal planes through the lesion centre: axial, coronal, sagittal, each 96 x 96.
+
+    The centre lies between voxels 47 and 48, so each plane is the mean of slices 47 and 48.
+    PL: Trzy prostopadłe przekroje przez środek zmiany (osiowy, czołowy, strzałkowy), każdy 96 x 96.
+    PL: Środek leży między wokselami 47 i 48, więc każdy przekrój to średnia warstw 47 i 48.
+    """
+    c = cube.astype(np.float32)
+    axial = (c[47] + c[48]) / 2
+    coronal = (c[:, 47, :] + c[:, 48, :]) / 2
+    sagittal = (c[:, :, 47] + c[:, :, 48]) / 2
+    return np.stack([axial, coronal, sagittal]).round().astype(np.int16)
+
+
+def build_planes_cache(df: pd.DataFrame, cubes_dir: str | Path, out_path: str | Path) -> None:
+    """Read every cube once and save its three central planes as one array (N, 3, 96+2p, 96+2p) + lesion order.
+
+    PL: Czyta każdą kostkę raz i zapisuje jej trzy środkowe przekroje w jednej tablicy + kolejność zmian.
+    """
+    from tqdm.auto import tqdm
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    planes = np.full((len(df), 3, 96 + 2 * CACHE_PAD, 96 + 2 * CACHE_PAD), -1024, dtype=np.int16)
+    for i, cube_file in enumerate(tqdm(df["cube_file"], desc="planes cache")):
+        cube = np.load(Path(cubes_dir) / cube_file)
+        planes[i, :, CACHE_PAD:CACHE_PAD + 96, CACHE_PAD:CACHE_PAD + 96] = central_planes(cube)
+    np.save(out_path, planes)
+    df[["lesion_id"]].to_csv(out_path.with_suffix(".csv"), index=False)
+
+
+def load_planes_cache(path: str | Path) -> tuple[np.ndarray, pd.Series]:
+    """Load the planes array and the lesion order saved next to it.
+
+    PL: Wczytuje tablicę przekrojów i zapisaną obok kolejność zmian.
+    """
+    path = Path(path)
+    return np.load(path), pd.read_csv(path.with_suffix(".csv"))["lesion_id"]
+
+
+class NoduleDataset2p5D(Dataset):
+    """2.5D input: the three central planes, cropped to `crop_size` mm, windowed, resized to `input_size` px.
+
+    Train-time augmentation: random shift of up to `jitter` voxels and random flips (same for all three planes).
+    Targets: mean rating, vote distribution (soft label), naive label (NaN for mean = 3) and the row index.
+    PL: Wejście 2.5D: trzy środkowe przekroje przycięte do `crop_size` mm, okno płucne, skalowanie do `input_size` px.
+    PL: Augmentacja tylko w treningu: losowe przesunięcie do `jitter` wokseli i losowe odbicia (te same dla 3 przekrojów).
+    """
+
+    def __init__(self, planes: np.ndarray, table: pd.DataFrame, crop_size: int, input_size: int,
+                 train: bool, jitter: int = 2, imagenet_norm: bool = True):
+        self.planes = planes
+        # .copy(): pandas may return read-only arrays, which PyTorch cannot wrap safely.
+        # PL: .copy(): pandas może zwrócić tablice tylko do odczytu, których PyTorch nie opakuje bezpiecznie.
+        self.cache_idx = table["cache_idx"].to_numpy().copy()
+        self.mal_mean = table["mal_mean"].to_numpy(np.float32).copy()
+        self.votes = table[[f"mal_p{k}" for k in range(1, 6)]].to_numpy(np.float32).copy()
+        self.naive = table["naive_label"].to_numpy(np.float32).copy()
+        self.crop_size, self.input_size = crop_size, input_size
+        self.train, self.jitter, self.imagenet_norm = train, (jitter if train else 0), imagenet_norm
+
+    def __len__(self) -> int:
+        return len(self.cache_idx)
+
+    def __getitem__(self, i: int) -> dict[str, torch.Tensor]:
+        # 1. Crop around the centre (optionally shifted) from the padded cached planes.
+        # PL: 1. Wycinamy fragment wokół środka (w treningu lekko przesunięty) z zapisanych przekrojów.
+        p = self.planes[self.cache_idx[i]]
+        c = CACHE_PAD + 48
+        half = self.crop_size // 2
+        dy, dx = (np.random.randint(-self.jitter, self.jitter + 1, size=2) if self.jitter else (0, 0))
+        x = torch.from_numpy(p[:, c - half + dy:c + half + dy, c - half + dx:c + half + dx].astype(np.float32))
+
+        # 2. Lung window -> [0, 1].
+        # PL: 2. Okno płucne -> zakres [0, 1].
+        lo, hi = LUNG_WINDOW
+        x = (x.clamp(lo, hi) - lo) / (hi - lo)
+
+        # 3. Random flips (train only); the label does not depend on mirror orientation.
+        # PL: 3. Losowe odbicia (tylko trening); etykieta nie zależy od odbicia lustrzanego.
+        if self.train:
+            if np.random.rand() < 0.5:
+                x = x.flip(-1)
+            if np.random.rand() < 0.5:
+                x = x.flip(-2)
+
+        # 4. Resize every crop to the same pixel size (field of view changes, resolution of the input does not).
+        # PL: 4. Skalujemy każdy wycinek do tego samego rozmiaru w pikselach (zmienia się pole widzenia, nie rozmiar wejścia).
+        x = F.interpolate(x[None], size=(self.input_size, self.input_size), mode="bilinear", align_corners=False)[0]
+        if self.imagenet_norm:
+            x = (x - IMAGENET_MEAN) / IMAGENET_STD
+
+        return {"x": x, "mal_mean": torch.as_tensor(self.mal_mean[i]), "votes": torch.from_numpy(self.votes[i]),
+                "naive": torch.as_tensor(self.naive[i]), "row": torch.as_tensor(i)}
+
+
+class NoduleDataModule(L.LightningDataModule):
+    """Train / inner-validation / prediction loaders for one cross-validation fold.
+
+    num_workers = 0: all planes are already in RAM, so worker processes would only add overhead (lab 2 rule).
+    PL: Loadery treningowy / wewnętrzny walidacyjny / predykcyjny dla jednego foldu CV.
+    PL: num_workers = 0: wszystkie przekroje są już w RAM, więc procesy robocze tylko dodałyby narzut (zasada z lab 2).
+    """
+
+    def __init__(self, planes: np.ndarray, train_table: pd.DataFrame, val_table: pd.DataFrame,
+                 predict_table: pd.DataFrame, crop_size: int, input_size: int, batch_size: int,
+                 jitter: int = 2, imagenet_norm: bool = True):
+        super().__init__()
+        self.planes, self.batch_size = planes, batch_size
+        self.tables = {"train": train_table, "val": val_table, "predict": predict_table}
+        self.kw = dict(crop_size=crop_size, input_size=input_size, jitter=jitter, imagenet_norm=imagenet_norm)
+
+    def setup(self, stage: str | None = None) -> None:
+        # Build the three datasets; augmentation only in the training one.
+        # PL: Tworzymy trzy zbiory; augmentacja tylko w treningowym.
+        self.ds = {name: NoduleDataset2p5D(self.planes, t, train=(name == "train"), **self.kw)
+                   for name, t in self.tables.items()}
+
+    def train_dataloader(self) -> DataLoader:
+        # Shuffle + drop_last (BatchNorm fails on a batch of one).
+        # PL: Tasowanie + drop_last (BatchNorm nie działa dla batcha o rozmiarze 1).
+        return DataLoader(self.ds["train"], batch_size=self.batch_size, shuffle=True, drop_last=True,
+                          num_workers=0, pin_memory=torch.cuda.is_available())
+
+    def val_dataloader(self) -> DataLoader:
+        return DataLoader(self.ds["val"], batch_size=self.batch_size, shuffle=False, num_workers=0)
+
+    def predict_dataloader(self) -> DataLoader:
+        return DataLoader(self.ds["predict"], batch_size=self.batch_size, shuffle=False, num_workers=0)

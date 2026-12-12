@@ -43,4 +43,4 @@ venv/
 .DS_Store
 Thumbs.db
 *:Zone.Identifier
-.vscode/
+.vscode/logs/

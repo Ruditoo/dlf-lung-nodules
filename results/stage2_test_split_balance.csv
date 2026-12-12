@@ -1,0 +1,10 @@
+,dev,test
+lesions,2297.0,384.0
+patients,750.0,125.0
+mean_malignancy,2.706,2.726
+ambiguous_frac,0.517,0.5
+malignant_frac_naive,0.326,0.332
+median_diameter,7.934,7.593
+thick_frac,0.141,0.115
+padded_frac,0.135,0.141
+single_reader_frac,0.286,0.367

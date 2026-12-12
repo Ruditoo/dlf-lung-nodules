@@ -1,0 +1,8 @@
+,value
+chosen_k,5
+k_by_stability,10
+suggested_k_after_cost,5
+b2_variant,B2_boosting
+primary_metric,mae
+test_lesions,384
+dev_lesions,2297

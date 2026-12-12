@@ -1,0 +1,17 @@
+# E4 – crop size (field of view) for the 2.5D model: 32 mm
+# PL: E4 – rozmiar wycinka (pole widzenia) dla modelu 2.5D: 32 mm
+experiment: e4_2p5d_crop32
+representation: 2.5d        # three orthogonal central planes -> ResNet18 / PL: trzy środkowe przekroje -> ResNet18
+crop_size: 32              # side of the crop in mm (= voxels) / PL: bok wycinka w mm (= wokselach)
+input_size: 128             # every crop is resized to 128 x 128 px / PL: każdy wycinek skalowany do 128 x 128 px
+objective: regression       # MSE vs mean rating; fixed for E4/E5, compared in E6 / PL: ustalone dla E4/E5, porównanie w E6
+pretrained: true            # ImageNet weights (transfer learning) / PL: wagi ImageNet
+batch_size: 64
+lr: 1.0e-4                  # fine-tuning learning rate (lab 4) / PL: learning rate do fine-tuningu (lab 4)
+weight_decay: 1.0e-2
+max_epochs: 30
+patience: 7                 # early stopping on inner-validation loss / PL: early stopping wg straty walidacyjnej
+jitter: 2                   # random shift in voxels (train only) / PL: losowe przesunięcie w wokselach (tylko trening)
+seed: 42
+precision: 16-mixed         # mixed precision on GPU / PL: mieszana precyzja na GPU
+comet: true

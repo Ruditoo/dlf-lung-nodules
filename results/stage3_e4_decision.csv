@@ -1,0 +1,4 @@
+,value
+chosen_crop_mm,32
+best_mean_mae_crop,48
+tied_crops,"[32, 48, 64]"

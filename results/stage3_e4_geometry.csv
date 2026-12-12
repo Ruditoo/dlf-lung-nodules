@@ -1,0 +1,5 @@
+crop_mm,lesions_larger_than_crop_%,lesions_larger_than_half_crop_%,median_lesion_area_fraction_%,small_lesions_(<6mm)_area_fraction_%,pixels_per_mm_at_128px
+32,2.22,13.84,4.83,2.16,4.0
+48,0.09,6.09,2.15,0.96,2.67
+64,0.0,2.22,1.21,0.54,2.0
+96,0.0,0.09,0.54,0.24,1.33

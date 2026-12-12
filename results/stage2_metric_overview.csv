@@ -1,0 +1,9 @@
+metric,what it measures,coverage_of_dev,needs,better,B0_trivial,B1_diameter,B2_linear,B2_boosting
+mae,mean absolute error vs mean reader rating (rating points),100%,any model (pred_mean),lower,0.721,0.588,0.495,0.474
+rmse,like MAE but punishes large errors more,100%,any model (pred_mean),lower,0.924,0.751,0.635,0.622
+spearman,rank agreement with the mean reader rating,100%,any model (pred_mean),higher,–,0.529,0.657,0.668
+auc,separation benign (<3) vs malignant (>3),76%,any model,higher,0.500,0.892,0.913,0.928
+balanced_acc,"accuracy at a fixed threshold, classes weighted equally",76%,any model,higher,0.500,0.803,0.815,0.845
+brier,squared error of the malignancy probability,76%,probability output,lower,0.220,0.119,0.106,0.102
+ece,calibration gap: predicted probability vs observed frequency,76%,probability output,lower,0.017,0.058,0.043,0.071
+vote_nll,fit of the predicted vote distribution (soft label),71%,distribution output,lower,–,–,–,–
