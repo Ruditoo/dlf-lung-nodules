@@ -1,0 +1,4 @@
+,value
+chosen_arm,2.5D-scratch
+best_mae_arm,2.5D-scratch
+tied,"['2.5D-pretrained', '2.5D-scratch', '3D-scratch']"

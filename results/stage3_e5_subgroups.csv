@@ -1,0 +1,71 @@
+arm,subgroup,n,mae,auc
+2.5D-pretrained,all,2297,0.508,0.874
+2.5D-pretrained,"ambiguous [2.5,3.5]",1188,0.408,0.764
+2.5D-pretrained,non-ambiguous,1109,0.615,0.922
+2.5D-pretrained,thin slices,1972,0.513,0.87
+2.5D-pretrained,thick slices,325,0.475,0.896
+2.5D-pretrained,padded cube,310,0.562,0.851
+2.5D-pretrained,no padding,1987,0.499,0.876
+2.5D-pretrained,1 reader,658,0.656,0.712
+2.5D-pretrained,>=2 readers,1639,0.448,0.891
+2.5D-pretrained,readers disagree (cross 3),379,0.443,0.831
+2.5D-pretrained,diameter 0-6 mm,484,0.495,0.741
+2.5D-pretrained,diameter 6-10 mm,1086,0.475,0.709
+2.5D-pretrained,diameter 10-20 mm,515,0.55,0.841
+2.5D-pretrained,diameter 20-60 mm,212,0.602,0.806
+2.5D-scratch,all,2297,0.483,0.883
+2.5D-scratch,"ambiguous [2.5,3.5]",1188,0.37,0.768
+2.5D-scratch,non-ambiguous,1109,0.604,0.936
+2.5D-scratch,thin slices,1972,0.485,0.876
+2.5D-scratch,thick slices,325,0.467,0.931
+2.5D-scratch,padded cube,310,0.523,0.866
+2.5D-scratch,no padding,1987,0.476,0.886
+2.5D-scratch,1 reader,658,0.641,0.752
+2.5D-scratch,>=2 readers,1639,0.419,0.898
+2.5D-scratch,readers disagree (cross 3),379,0.411,0.856
+2.5D-scratch,diameter 0-6 mm,484,0.468,0.619
+2.5D-scratch,diameter 6-10 mm,1086,0.452,0.683
+2.5D-scratch,diameter 10-20 mm,515,0.512,0.861
+2.5D-scratch,diameter 20-60 mm,212,0.606,0.89
+3D-scratch,all,2297,0.486,0.897
+3D-scratch,"ambiguous [2.5,3.5]",1188,0.378,0.778
+3D-scratch,non-ambiguous,1109,0.601,0.949
+3D-scratch,thin slices,1972,0.488,0.895
+3D-scratch,thick slices,325,0.47,0.912
+3D-scratch,padded cube,310,0.515,0.881
+3D-scratch,no padding,1987,0.481,0.9
+3D-scratch,1 reader,658,0.639,0.797
+3D-scratch,>=2 readers,1639,0.424,0.908
+3D-scratch,readers disagree (cross 3),379,0.396,0.87
+3D-scratch,diameter 0-6 mm,484,0.488,0.703
+3D-scratch,diameter 6-10 mm,1086,0.451,0.716
+3D-scratch,diameter 10-20 mm,515,0.508,0.865
+3D-scratch,diameter 20-60 mm,212,0.604,0.883
+B1 diameter,all,2297,0.588,0.889
+B1 diameter,"ambiguous [2.5,3.5]",1188,0.417,0.818
+B1 diameter,non-ambiguous,1109,0.77,0.928
+B1 diameter,thin slices,1972,0.584,0.888
+B1 diameter,thick slices,325,0.609,0.903
+B1 diameter,padded cube,310,0.611,0.846
+B1 diameter,no padding,1987,0.584,0.896
+B1 diameter,1 reader,658,0.709,0.809
+B1 diameter,>=2 readers,1639,0.539,0.9
+B1 diameter,readers disagree (cross 3),379,0.356,0.867
+B1 diameter,diameter 0-6 mm,484,0.64,0.61
+B1 diameter,diameter 6-10 mm,1086,0.548,0.708
+B1 diameter,diameter 10-20 mm,515,0.596,0.741
+B1 diameter,diameter 20-60 mm,212,0.651,0.466
+B2 boosting,all,2297,0.474,0.927
+B2 boosting,"ambiguous [2.5,3.5]",1188,0.374,0.856
+B2 boosting,non-ambiguous,1109,0.581,0.958
+B2 boosting,thin slices,1972,0.476,0.921
+B2 boosting,thick slices,325,0.464,0.956
+B2 boosting,padded cube,310,0.535,0.889
+B2 boosting,no padding,1987,0.464,0.932
+B2 boosting,1 reader,658,0.644,0.84
+B2 boosting,>=2 readers,1639,0.406,0.937
+B2 boosting,readers disagree (cross 3),379,0.36,0.896
+B2 boosting,diameter 0-6 mm,484,0.474,0.829
+B2 boosting,diameter 6-10 mm,1086,0.437,0.805
+B2 boosting,diameter 10-20 mm,515,0.49,0.872
+B2 boosting,diameter 20-60 mm,212,0.628,0.824
