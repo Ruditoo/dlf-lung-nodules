@@ -14,6 +14,7 @@ PL: używany do treningu ani wyboru modelu (do tego służy wewnętrzna walidacj
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 
 import lightning as L
@@ -176,7 +177,7 @@ def run_fold(cfg: dict, fold: int, dev: pd.DataFrame, planes: np.ndarray, fast_d
 
     dm = NoduleDataModule(planes, train_t, val_t, outer, crop_size=cfg["crop_size"], input_size=cfg["input_size"],
                           batch_size=cfg["batch_size"], jitter=cfg.get("jitter", 2),
-                          imagenet_norm=cfg.get("pretrained", True))
+                          imagenet_norm=cfg.get("pretrained", True), representation=cfg["representation"])
 
     # 2. Model and training callbacks (checkpoint on inner-validation loss, early stopping, crash checkpoint).
     # PL: 2. Model i callbacki (checkpoint wg straty na wewnętrznej walidacji, early stopping, checkpoint przy awarii).
@@ -208,9 +209,19 @@ def run_fold(cfg: dict, fold: int, dev: pd.DataFrame, planes: np.ndarray, fast_d
     # 3. Train; resume from last.ckpt if a previous run of this fold was interrupted.
     # PL: 3. Trening; wznowienie z last.ckpt, jeśli poprzedni przebieg tego foldu został przerwany.
     last = ckpt_dir / "last.ckpt"
+    t0 = time.perf_counter()
     trainer.fit(lit, datamodule=dm, ckpt_path=str(last) if last.exists() and not debug else None)
     if debug:
         return None
+
+    # Record training cost (wall time, epochs, parameters) for the cost comparison in the report.
+    # PL: Zapisujemy koszt treningu (czas, epoki, parametry) do porównania kosztów w raporcie.
+    timing_path = out / "results" / "timing.csv"
+    timing = pd.DataFrame([{"experiment": exp, "fold": fold, "seconds": time.perf_counter() - t0,
+                            "epochs": trainer.current_epoch, "precision": precision,
+                            "parameters": sum(p.numel() for p in lit.net.parameters()),
+                            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"}])
+    timing.to_csv(timing_path, mode="a", header=not timing_path.exists(), index=False)
 
     # 4. Reload the best checkpoint and predict the outer fold.
     # PL: 4. Wczytujemy najlepszy checkpoint i przewidujemy fold zewnętrzny.
@@ -259,3 +270,49 @@ def run_experiment(cfg: dict, folds: list[int] | None = None, fast_dev_run: bool
         summary = summarize_folds(metrics_per_fold(merge_with_metadata(cv, load_metadata(DATA_DIR))))
         print(f"\n[{exp}] cross-validation summary:")
         print(summary.round(4).to_string())
+
+
+def benchmark(cfg: dict, n_epochs: int = 2, precision: str | None = None) -> dict:
+    """Measure training cost of one config under identical conditions: seconds per epoch and peak GPU memory.
+
+    Trains fold 0 for `n_epochs` without logging or checkpoints and times the LAST epoch (the first one includes
+    warm-up such as cuDNN autotuning and downloading weights).
+    PL: Mierzy koszt treningu jednej konfiguracji w identycznych warunkach: sekundy na epokę i szczytowe zużycie
+    PL: pamięci GPU. Trenuje fold 0 przez `n_epochs` bez logów i checkpointów; mierzy OSTATNIĄ epokę.
+    """
+    L.seed_everything(cfg.get("seed", 42), workers=True)
+    dev, planes = prepare_data(cfg)
+    train_t = dev[dev["fold"] != 0]
+    dm = NoduleDataModule(planes, train_t, train_t.iloc[:64], train_t.iloc[:64], crop_size=cfg["crop_size"],
+                          input_size=cfg["input_size"], batch_size=cfg["batch_size"], jitter=cfg.get("jitter", 2),
+                          imagenet_norm=cfg.get("pretrained", True), representation=cfg["representation"])
+    lit = LitNodule(build_model(cfg, OUT_DIM[cfg["objective"]]), cfg["objective"], lr=cfg["lr"],
+                    weight_decay=cfg["weight_decay"], max_epochs=n_epochs)
+
+    class EpochTimer(Callback):
+        # Wall time of every training epoch.
+        # PL: Czas każdej epoki treningu.
+        def __init__(self):
+            self.times = []
+
+        def on_train_epoch_start(self, trainer, pl_module):
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            self.t0 = time.perf_counter()
+
+        def on_train_epoch_end(self, trainer, pl_module):
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            self.times.append(time.perf_counter() - self.t0)
+
+    timer = EpochTimer()
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+    trainer = L.Trainer(max_epochs=n_epochs, accelerator="auto", devices=1, precision=pick_precision(cfg, precision),
+                        callbacks=[timer], logger=False, enable_checkpointing=False, enable_model_summary=False,
+                        num_sanity_val_steps=0, limit_val_batches=0)
+    trainer.fit(lit, datamodule=dm)
+    return {"experiment": cfg["experiment"], "sec_per_epoch": timer.times[-1],
+            "train_lesions": len(train_t), "parameters": sum(p.numel() for p in lit.net.parameters()),
+            "peak_vram_MB": torch.cuda.max_memory_allocated() / 1024**2 if torch.cuda.is_available() else float("nan"),
+            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu"}

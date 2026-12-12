@@ -1,0 +1,18 @@
+# E5 – 3D arm: small 3D ResNet on the central 32^3 mm crop, trained from scratch.
+# PL: E5 – ramię 3D: mały 3D ResNet na środkowym wycinku 32^3 mm, uczony od zera.
+experiment: e5_3d_scratch_crop32
+representation: 3d
+cache_file: crops3d_40.npy  # built with: python scripts/build_cache.py --mode 3d
+crop_size: 32
+input_size: 32              # not used by the 3D model (native 1 mm voxels) / PL: nieużywane w 3D (natywne woksele 1 mm)
+objective: regression
+pretrained: false
+batch_size: 64
+lr: 1.0e-3
+weight_decay: 1.0e-2
+max_epochs: 50
+patience: 10
+jitter: 2
+seed: 42
+precision: 16-mixed
+comet: true

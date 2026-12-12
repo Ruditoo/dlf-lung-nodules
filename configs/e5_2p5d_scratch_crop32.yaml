@@ -1,0 +1,19 @@
+# E5 – control arm: the 2.5D model of E4 (32 mm) but trained FROM SCRATCH (no ImageNet weights).
+# Separates the effect of pretraining from the effect of 2D vs 3D input.
+# PL: E5 – ramię kontrolne: model 2.5D z E4 (32 mm), ale uczony OD ZERA (bez wag ImageNet).
+# PL: Oddziela wpływ pretreningu od wpływu wejścia 2D vs 3D.
+experiment: e5_2p5d_scratch_crop32
+representation: 2.5d
+crop_size: 32
+input_size: 128
+objective: regression
+pretrained: false
+batch_size: 64
+lr: 1.0e-3                  # from-scratch regime of lab 4 / PL: ustawienie "od zera" z lab 4
+weight_decay: 1.0e-2
+max_epochs: 50              # training from scratch needs more epochs / PL: trening od zera potrzebuje więcej epok
+patience: 10
+jitter: 2
+seed: 42
+precision: 16-mixed         # switched to 32-true automatically on GTX 16xx / PL: na GTX 16xx automatycznie 32-true
+comet: true

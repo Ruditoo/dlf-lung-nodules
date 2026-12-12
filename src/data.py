@@ -309,6 +309,81 @@ class NoduleDataset2p5D(Dataset):
                 "naive": torch.as_tensor(self.naive[i]), "row": torch.as_tensor(i)}
 
 
+CROP3D_SIZE = 32   # side of the cached 3D crop in voxels (chosen in E4) / PL: bok zapisanego wycinka 3D (wybrany w E4)
+
+
+def central_crop3d(cube: np.ndarray, size: int = CROP3D_SIZE, pad: int = CACHE_PAD) -> np.ndarray:
+    """Central (size + 2*pad)^3 sub-cube around the lesion centre (between voxels 47 and 48).
+
+    PL: Środkowy sześcian o boku size + 2*pad wokół środka zmiany (między wokselami 47 i 48).
+    """
+    h = size // 2 + pad
+    return cube[48 - h:48 + h, 48 - h:48 + h, 48 - h:48 + h].astype(np.int16)
+
+
+def build_crops3d_cache(df: pd.DataFrame, cubes_dir: str | Path, out_path: str | Path,
+                        size: int = CROP3D_SIZE) -> None:
+    """Read every cube once and save its central 3D crop (with a shift margin) as one array + lesion order.
+
+    PL: Czyta każdą kostkę raz i zapisuje jej środkowy wycinek 3D (z marginesem na przesunięcia) + kolejność zmian.
+    """
+    from tqdm.auto import tqdm
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    side = size + 2 * CACHE_PAD
+    crops = np.empty((len(df), side, side, side), dtype=np.int16)
+    for i, cube_file in enumerate(tqdm(df["cube_file"], desc="3D crops cache")):
+        crops[i] = central_crop3d(np.load(Path(cubes_dir) / cube_file), size)
+    np.save(out_path, crops)
+    df[["lesion_id"]].to_csv(out_path.with_suffix(".csv"), index=False)
+
+
+class NoduleDataset3D(Dataset):
+    """3D input: the central crop_size^3 sub-cube (1 mm voxels, 1 channel), lung window, centred to [-1, 1].
+
+    Train-time augmentation: random shift of up to `jitter` voxels and random flips along each of the three axes.
+    PL: Wejście 3D: środkowy sześcian crop_size^3 (woksele 1 mm, 1 kanał), okno płucne, przeskalowanie do [-1, 1].
+    PL: Augmentacja tylko w treningu: losowe przesunięcie do `jitter` wokseli i losowe odbicia wzdłuż każdej z 3 osi.
+    """
+
+    def __init__(self, crops: np.ndarray, table: pd.DataFrame, crop_size: int, train: bool, jitter: int = 2, **_):
+        self.crops = crops
+        self.cache_idx = table["cache_idx"].to_numpy().copy()
+        self.mal_mean = table["mal_mean"].to_numpy(np.float32).copy()
+        self.votes = table[[f"mal_p{k}" for k in range(1, 6)]].to_numpy(np.float32).copy()
+        self.naive = table["naive_label"].to_numpy(np.float32).copy()
+        self.crop_size, self.train, self.jitter = crop_size, train, (jitter if train else 0)
+        self.centre = crops.shape[1] // 2
+
+    def __len__(self) -> int:
+        return len(self.cache_idx)
+
+    def __getitem__(self, i: int) -> dict[str, torch.Tensor]:
+        # 1. Crop (optionally shifted) from the cached sub-cube.
+        # PL: 1. Wycinamy (w treningu z przesunięciem) fragment z zapisanego sześcianu.
+        v = self.crops[self.cache_idx[i]]
+        c, h = self.centre, self.crop_size // 2
+        d = np.random.randint(-self.jitter, self.jitter + 1, size=3) if self.jitter else np.zeros(3, dtype=int)
+        x = v[c - h + d[0]:c + h + d[0], c - h + d[1]:c + h + d[1], c - h + d[2]:c + h + d[2]].astype(np.float32)
+        x = torch.from_numpy(x)
+
+        # 2. Lung window -> [0, 1] -> [-1, 1] (no ImageNet statistics: the 3D network is trained from scratch).
+        # PL: 2. Okno płucne -> [0, 1] -> [-1, 1] (bez statystyk ImageNet: sieć 3D uczymy od zera).
+        lo, hi = LUNG_WINDOW
+        x = (x.clamp(lo, hi) - lo) / (hi - lo) * 2 - 1
+
+        # 3. Random flips along the three axes (train only).
+        # PL: 3. Losowe odbicia wzdłuż trzech osi (tylko trening).
+        if self.train:
+            for axis in range(3):
+                if np.random.rand() < 0.5:
+                    x = x.flip(axis)
+
+        return {"x": x[None].contiguous(), "mal_mean": torch.as_tensor(self.mal_mean[i]),
+                "votes": torch.from_numpy(self.votes[i]), "naive": torch.as_tensor(self.naive[i]),
+                "row": torch.as_tensor(i)}
+
+
 class NoduleDataModule(L.LightningDataModule):
     """Train / inner-validation / prediction loaders for one cross-validation fold.
 
@@ -319,16 +394,19 @@ class NoduleDataModule(L.LightningDataModule):
 
     def __init__(self, planes: np.ndarray, train_table: pd.DataFrame, val_table: pd.DataFrame,
                  predict_table: pd.DataFrame, crop_size: int, input_size: int, batch_size: int,
-                 jitter: int = 2, imagenet_norm: bool = True):
+                 jitter: int = 2, imagenet_norm: bool = True, representation: str = "2.5d"):
         super().__init__()
         self.planes, self.batch_size = planes, batch_size
+        # Which dataset class turns the cache into network inputs.
+        # PL: Która klasa zbioru zamienia cache na wejście sieci.
+        self.dataset_cls = NoduleDataset3D if representation == "3d" else NoduleDataset2p5D
         self.tables = {"train": train_table, "val": val_table, "predict": predict_table}
         self.kw = dict(crop_size=crop_size, input_size=input_size, jitter=jitter, imagenet_norm=imagenet_norm)
 
     def setup(self, stage: str | None = None) -> None:
         # Build the three datasets; augmentation only in the training one.
         # PL: Tworzymy trzy zbiory; augmentacja tylko w treningowym.
-        self.ds = {name: NoduleDataset2p5D(self.planes, t, train=(name == "train"), **self.kw)
+        self.ds = {name: self.dataset_cls(self.planes, t, train=(name == "train"), **self.kw)
                    for name, t in self.tables.items()}
 
     def train_dataloader(self) -> DataLoader:
