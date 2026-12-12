@@ -1,0 +1,16 @@
+model,metric,cv_mean,cv_sd,test,test_minus_cv
+B1 diameter,mae,0.5876,0.0117,0.6416,0.054
+B1 diameter,spearman,0.5292,0.0257,0.4664,-0.0628
+B1 diameter,auc,0.8919,0.03,0.8922,0.0003
+B2 boosting,mae,0.4739,0.0252,0.5207,0.0468
+B2 boosting,spearman,0.6684,0.0453,0.6105,-0.0578
+B2 boosting,auc,0.9283,0.0232,0.9152,-0.0132
+B3 hard label – ensemble,mae,0.9756,0.1138,0.908,-0.0676
+B3 hard label – ensemble,spearman,0.5982,0.0364,0.5868,-0.0114
+B3 hard label – ensemble,auc,0.8793,0.0286,0.8758,-0.0035
+Soft label – ensemble,mae,0.4912,0.0315,0.5149,0.0237
+Soft label – ensemble,spearman,0.6208,0.0338,0.5875,-0.0333
+Soft label – ensemble,auc,0.8699,0.0241,0.8837,0.0138
+Regression – ensemble,mae,0.4827,0.0315,0.5044,0.0217
+Regression – ensemble,spearman,0.6329,0.0615,0.5982,-0.0347
+Regression – ensemble,auc,0.8853,0.0512,0.8661,-0.0192

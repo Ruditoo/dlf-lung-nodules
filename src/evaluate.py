@@ -93,8 +93,9 @@ def compute_metrics(df: pd.DataFrame) -> dict[str, float]:
     pred_cols = [f"pred_p{k}" for k in range(1, 6)]
     if all(c in df for c in pred_cols):
         m = df[df["mal_n"] >= 2]
-        target = m[[f"mal_p{k}" for k in range(1, 6)]].to_numpy()
-        out["vote_nll"] = vote_nll(m[pred_cols].to_numpy(), target)
+        if len(m):
+            target = m[[f"mal_p{k}" for k in range(1, 6)]].to_numpy()
+            out["vote_nll"] = vote_nll(m[pred_cols].to_numpy(), target)
     return out
 
 
@@ -108,9 +109,9 @@ def merge_with_metadata(preds: pd.DataFrame, meta: pd.DataFrame) -> pd.DataFrame
 
     PL: Dołącza etykiety i kolumny podgrup z load_metadata() do tabeli predykcji.
     """
-    keep = ["lesion_id", "mal_mean", "mal_n", "naive_label", "is_ambiguous", "crosses_boundary",
+    keep = ["lesion_id", "patient", "mal_mean", "mal_n", "naive_label", "is_ambiguous", "crosses_boundary",
             "is_padded", "slice_group", "diameter_mm", "n_readers", "mal_range"] + [f"mal_p{k}" for k in range(1, 6)]
-    return preds.merge(meta[keep], on="lesion_id", how="left", validate="one_to_one")
+    return preds.merge(meta[keep], on="lesion_id", how="left", validate="many_to_one")
 
 
 def metrics_per_fold(df: pd.DataFrame) -> pd.DataFrame:
@@ -186,3 +187,59 @@ def reliability_curve(y_true: np.ndarray, prob: np.ndarray, n_bins: int = 10) ->
         if mask.any():
             rows.append({"bin": b, "mean_prob": prob[mask].mean(), "observed": y_true[mask].mean(), "n": int(mask.sum())})
     return pd.DataFrame(rows)
+
+
+# ---------------------------------------------------------------------------
+# Uncertainty of test-set results
+# PL: Niepewność wyników na zbiorze testowym
+# ---------------------------------------------------------------------------
+
+def patient_bootstrap(tables: dict[str, pd.DataFrame], n_boot: int = 2000, seed: int = 42) -> pd.DataFrame:
+    """Paired patient-level bootstrap of MAE and AUC for several models scored on the same lesions.
+
+    In every resample, patients (not lesions) are drawn with replacement, because lesions of one patient are not
+    independent; the SAME patients are used for every model, so differences between models are paired.
+    Returns one row per resample and model.
+    PL: Sparowany bootstrap po pacjentach dla MAE i AUC kilku modeli ocenianych na tych samych zmianach.
+    PL: Losujemy ze zwracaniem pacjentów (nie zmiany), bo zmiany jednego pacjenta nie są niezależne; te same
+    PL: losowania dla każdego modelu, więc różnice między modelami są sparowane.
+    """
+    rng = np.random.default_rng(seed)
+    first = next(iter(tables.values()))
+    patients = first["patient"].unique()
+    # Row indices of every patient, identical lesion order in all tables.
+    # PL: Indeksy wierszy każdego pacjenta, ta sama kolejność zmian we wszystkich tabelach.
+    tables = {n: t.set_index("lesion_id").loc[first["lesion_id"]].reset_index() for n, t in tables.items()}
+    rows_of = first.groupby("patient").indices
+    rows = []
+    for b in range(n_boot):
+        idx = np.concatenate([rows_of[p] for p in rng.choice(patients, size=len(patients), replace=True)])
+        for name, t in tables.items():
+            s = t.iloc[idx]
+            row = {"boot": b, "model": name, "mae": float((s["pred_mean"] - s["mal_mean"]).abs().mean())}
+            bin_ = s.dropna(subset=["naive_label"])
+            score = bin_["prob_malignant"] if "prob_malignant" in bin_ else bin_["pred_mean"]
+            y = bin_["naive_label"].astype(int)
+            row["auc"] = float(roc_auc_score(y, score)) if y.nunique() == 2 else np.nan
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def bootstrap_summary(boot: pd.DataFrame, reference: str) -> pd.DataFrame:
+    """95 % percentile intervals of MAE / AUC per model and of the paired difference to `reference`.
+
+    diff = model - reference (MAE: negative = model better; AUC: positive = model better).
+    PL: 95-procentowe przedziały percentylowe MAE / AUC dla modeli i sparowanej różnicy względem `reference`.
+    """
+    wide = {m: boot.pivot(index="boot", columns="model", values=m) for m in ("mae", "auc")}
+    rows = []
+    for model in wide["mae"].columns:
+        row = {"model": model}
+        for m, w in wide.items():
+            row[f"{m}_lo"], row[f"{m}_hi"] = np.nanpercentile(w[model], [2.5, 97.5])
+            if model != reference:
+                d = w[model] - w[reference]
+                row[f"{m}_diff_lo"], row[f"{m}_diff_hi"] = np.nanpercentile(d, [2.5, 97.5])
+                row[f"{m}_p_better"] = float(np.nanmean(d < 0) if m == "mae" else np.nanmean(d > 0))
+        rows.append(row)
+    return pd.DataFrame(rows).set_index("model")

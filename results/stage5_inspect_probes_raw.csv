@@ -1,0 +1,91 @@
+model,fold,property,score
+regression,0,mean rating (ρ),0.5909680083626333
+regression,0,rating beyond diameter (ρ),0.2904541309900812
+regression,0,log diameter (ρ),0.6480912234454907
+regression,0,"vote SD, ≥2 readers (ρ)",0.12228102109161887
+regression,0,thick slices (AUC),0.5453628467357804
+regression,0,padded cube (AUC),0.6784554730983303
+regression,1,mean rating (ρ),0.6677973811517336
+regression,1,rating beyond diameter (ρ),0.31831656024221744
+regression,1,log diameter (ρ),0.7186504666371676
+regression,1,"vote SD, ≥2 readers (ρ)",0.21101021570068065
+regression,1,thick slices (AUC),0.4967225889255592
+regression,1,padded cube (AUC),0.5872477804681194
+regression,2,mean rating (ρ),0.4461564499360651
+regression,2,rating beyond diameter (ρ),0.17775182693091074
+regression,2,log diameter (ρ),0.6359039126550584
+regression,2,"vote SD, ≥2 readers (ρ)",0.2779305083705765
+regression,2,thick slices (AUC),0.6478568412162162
+regression,2,padded cube (AUC),0.6020043103448276
+regression,3,mean rating (ρ),0.5460037010439809
+regression,3,rating beyond diameter (ρ),0.13128882296764835
+regression,3,log diameter (ρ),0.6777623294728511
+regression,3,"vote SD, ≥2 readers (ρ)",0.3391705528685722
+regression,3,thick slices (AUC),0.5490694027815652
+regression,3,padded cube (AUC),0.6663393626184323
+regression,4,mean rating (ρ),0.6137551023372446
+regression,4,rating beyond diameter (ρ),0.3066435024254358
+regression,4,log diameter (ρ),0.6500441295861351
+regression,4,"vote SD, ≥2 readers (ρ)",0.3240791076401549
+regression,4,thick slices (AUC),0.5647218316931111
+regression,4,padded cube (AUC),0.5261603375527427
+soft label,0,mean rating (ρ),0.6280877206448539
+soft label,0,rating beyond diameter (ρ),0.3457450396267836
+soft label,0,log diameter (ρ),0.7695152550443293
+soft label,0,"vote SD, ≥2 readers (ρ)",0.2028914175337693
+soft label,0,thick slices (AUC),0.3878677500700476
+soft label,0,padded cube (AUC),0.6635165429808287
+soft label,1,mean rating (ρ),0.678501603368323
+soft label,1,rating beyond diameter (ρ),0.32749283509654104
+soft label,1,log diameter (ρ),0.7854657005645863
+soft label,1,"vote SD, ≥2 readers (ρ)",0.2382668730752575
+soft label,1,thick slices (AUC),0.4281261459479282
+soft label,1,padded cube (AUC),0.6475652407855799
+soft label,2,mean rating (ρ),0.5188819199763732
+soft label,2,rating beyond diameter (ρ),0.2499826925582932
+soft label,2,log diameter (ρ),0.7771965115784468
+soft label,2,"vote SD, ≥2 readers (ρ)",0.3322415673138649
+soft label,2,thick slices (AUC),0.6334635416666666
+soft label,2,padded cube (AUC),0.5677370689655172
+soft label,3,mean rating (ρ),0.5954373952787672
+soft label,3,rating beyond diameter (ρ),0.2643331373808401
+soft label,3,log diameter (ρ),0.7220439689365548
+soft label,3,"vote SD, ≥2 readers (ρ)",0.26408535535045535
+soft label,3,thick slices (AUC),0.5155440414507773
+soft label,3,padded cube (AUC),0.6592764857881137
+soft label,4,mean rating (ρ),0.6099078300383157
+soft label,4,rating beyond diameter (ρ),0.36241997714809526
+soft label,4,log diameter (ρ),0.692027464548659
+soft label,4,"vote SD, ≥2 readers (ρ)",0.3301003274131771
+soft label,4,thick slices (AUC),0.5732576822655152
+soft label,4,padded cube (AUC),0.58716915995397
+hard label (B3),0,mean rating (ρ),0.5480524070753833
+hard label (B3),0,rating beyond diameter (ρ),0.27522484051710494
+hard label (B3),0,log diameter (ρ),0.6216985517673492
+hard label (B3),0,"vote SD, ≥2 readers (ρ)",0.1465502058260662
+hard label (B3),0,thick slices (AUC),0.5041748388904455
+hard label (B3),0,padded cube (AUC),0.6215406617192332
+hard label (B3),1,mean rating (ρ),0.6554498900028596
+hard label (B3),1,rating beyond diameter (ρ),0.3506163695075661
+hard label (B3),1,log diameter (ρ),0.682269703840344
+hard label (B3),1,"vote SD, ≥2 readers (ρ)",0.17673415127855313
+hard label (B3),1,thick slices (AUC),0.39095159515951594
+hard label (B3),1,padded cube (AUC),0.5725585149313963
+hard label (B3),2,mean rating (ρ),0.51839047557874
+hard label (B3),2,rating beyond diameter (ρ),0.21668547195166554
+hard label (B3),2,log diameter (ρ),0.6790570396939286
+hard label (B3),2,"vote SD, ≥2 readers (ρ)",0.2902210958533163
+hard label (B3),2,thick slices (AUC),0.6909135698198198
+hard label (B3),2,padded cube (AUC),0.5236206896551724
+hard label (B3),3,mean rating (ρ),0.6044889290165252
+hard label (B3),3,rating beyond diameter (ρ),0.19898124599565672
+hard label (B3),3,log diameter (ρ),0.689544370763824
+hard label (B3),3,"vote SD, ≥2 readers (ρ)",0.299658048037639
+hard label (B3),3,thick slices (AUC),0.655440414507772
+hard label (B3),3,padded cube (AUC),0.6739707149009474
+hard label (B3),4,mean rating (ρ),0.5633643427313371
+hard label (B3),4,rating beyond diameter (ρ),0.22411022369476521
+hard label (B3),4,log diameter (ρ),0.7215822191361683
+hard label (B3),4,"vote SD, ≥2 readers (ρ)",0.3718219356507057
+hard label (B3),4,thick slices (AUC),0.46694450023431744
+hard label (B3),4,padded cube (AUC),0.503337169159954

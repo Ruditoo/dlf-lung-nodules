@@ -1,0 +1,9 @@
+,mean,mean,mean,std,std,std
+model,hard label (B3),regression,soft label,hard label (B3),regression,soft label
+property,,,,,,
+log diameter (ρ),0.679,0.666,0.749,0.036,0.033,0.04
+mean rating (ρ),0.578,0.573,0.606,0.053,0.083,0.058
+padded cube (AUC),0.579,0.612,0.625,0.07,0.062,0.044
+rating beyond diameter (ρ),0.253,0.245,0.31,0.061,0.085,0.05
+thick slices (AUC),0.542,0.561,0.508,0.127,0.055,0.101
+"vote SD, ≥2 readers (ρ)",0.257,0.255,0.274,0.093,0.089,0.057

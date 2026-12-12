@@ -1,0 +1,57 @@
+subgroup,n,mae,spearman,auc,model
+all,384,0.6416,0.4664,0.8922,B1 diameter
+"ambiguous [2.5,3.5]",192,0.51,0.1495,0.7606,B1 diameter
+non-ambiguous,192,0.7732,0.6654,0.9307,B1 diameter
+thin slices,340,0.6393,0.456,0.8862,B1 diameter
+thick slices,44,0.6597,0.6674,0.964,B1 diameter
+padded cube,54,0.6511,0.3367,0.7454,B1 diameter
+no padding,330,0.6401,0.4935,0.9179,B1 diameter
+1 reader,141,0.7744,0.1889,0.8528,B1 diameter
+>=2 readers,243,0.5646,0.6092,0.8972,B1 diameter
+readers disagree (cross 3),56,0.3521,0.5832,0.8375,B1 diameter
+diameter 0-6 mm,106,0.7,-0.0792,0.5948,B1 diameter
+diameter 6-10 mm,163,0.5826,0.2677,0.7056,B1 diameter
+diameter 10-20 mm,74,0.6965,0.3571,0.7083,B1 diameter
+diameter 20-60 mm,41,0.6262,-0.0202,0.3857,B1 diameter
+all,384,0.5207,0.6105,0.9152,B2 boosting
+"ambiguous [2.5,3.5]",192,0.416,0.12,0.709,B2 boosting
+non-ambiguous,192,0.6253,0.8103,0.9695,B2 boosting
+thin slices,340,0.5176,0.6051,0.9184,B2 boosting
+thick slices,44,0.5445,0.6385,0.904,B2 boosting
+padded cube,54,0.5699,0.4313,0.8565,B2 boosting
+no padding,330,0.5126,0.6478,0.935,B2 boosting
+1 reader,141,0.6563,0.3834,0.9345,B2 boosting
+>=2 readers,243,0.442,0.7084,0.9027,B2 boosting
+readers disagree (cross 3),56,0.3651,0.5398,0.8542,B2 boosting
+diameter 0-6 mm,106,0.5522,0.2752,0.7672,B2 boosting
+diameter 6-10 mm,163,0.4486,0.4995,0.7826,B2 boosting
+diameter 10-20 mm,74,0.6007,0.5518,0.8321,B2 boosting
+diameter 20-60 mm,41,0.5811,0.3601,0.8429,B2 boosting
+all,384,0.5149,0.5875,0.8837,Soft label – ensemble
+"ambiguous [2.5,3.5]",192,0.3663,0.1692,0.7381,Soft label – ensemble
+non-ambiguous,192,0.6635,0.7976,0.9337,Soft label – ensemble
+thin slices,340,0.5009,0.5966,0.8834,Soft label – ensemble
+thick slices,44,0.6227,0.6326,0.944,Soft label – ensemble
+padded cube,54,0.5638,0.355,0.7407,Soft label – ensemble
+no padding,330,0.5069,0.6325,0.9075,Soft label – ensemble
+1 reader,141,0.6416,0.3448,0.8468,Soft label – ensemble
+>=2 readers,243,0.4414,0.6883,0.8852,Soft label – ensemble
+readers disagree (cross 3),56,0.3751,0.523,0.7875,Soft label – ensemble
+diameter 0-6 mm,106,0.4898,0.2529,0.3103,Soft label – ensemble
+diameter 6-10 mm,163,0.472,0.3767,0.7133,Soft label – ensemble
+diameter 10-20 mm,74,0.5924,0.5189,0.7424,Soft label – ensemble
+diameter 20-60 mm,41,0.6104,0.1786,0.7429,Soft label – ensemble
+all,384,0.5044,0.5982,0.8661,Regression – ensemble
+"ambiguous [2.5,3.5]",192,0.3976,0.0756,0.631,Regression – ensemble
+non-ambiguous,192,0.6112,0.7941,0.9291,Regression – ensemble
+thin slices,340,0.4817,0.6154,0.8781,Regression – ensemble
+thick slices,44,0.6794,0.5606,0.812,Regression – ensemble
+padded cube,54,0.53,0.4317,0.8056,Regression – ensemble
+no padding,330,0.5002,0.6333,0.8811,Regression – ensemble
+1 reader,141,0.6215,0.4138,0.8569,Regression – ensemble
+>=2 readers,243,0.4364,0.6764,0.8593,Regression – ensemble
+readers disagree (cross 3),56,0.4439,0.4136,0.7167,Regression – ensemble
+diameter 0-6 mm,106,0.4654,0.4374,0.5172,Regression – ensemble
+diameter 6-10 mm,163,0.4674,0.4025,0.708,Regression – ensemble
+diameter 10-20 mm,74,0.5898,0.5193,0.7475,Regression – ensemble
+diameter 20-60 mm,41,0.5982,0.2654,0.7286,Regression – ensemble

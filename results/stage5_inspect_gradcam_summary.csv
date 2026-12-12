@@ -1,0 +1,7 @@
+run,n,median_concentration,share_concentrated,peak_in_lesion,median_offset_mm,empty_maps
+hard label (B3) / layer4,2270,1.151,0.352,0.15994236311239193,5.657,0.389
+random weights / layer3,2270,1.219,0.533,0.17959396147839668,4.654,0.154
+random weights / layer4,2270,1.124,0.489,0.12050534499514091,8.687,0.093
+regression / layer3,2270,1.683,0.721,0.45811287477954143,2.866,0.001
+regression / layer4,2270,1.531,0.563,0.15459681561376476,5.657,0.142
+soft label / layer4,2270,0.256,0.303,0.1857075693464974,5.744,0.063

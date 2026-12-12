@@ -1,0 +1,2 @@
+experiment,epochs,cv_best_epochs
+e5_2p5d_scratch_crop32,30,"[26, 40, 7, 31, 30]"

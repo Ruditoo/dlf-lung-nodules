@@ -49,6 +49,9 @@ def to_predictions(objective: str, out: torch.Tensor) -> dict[str, torch.Tensor]
     if objective == "soft":
         p = F.softmax(out, dim=1)
         preds = {"pred_mean": (p * LEVELS.to(p.device)).sum(dim=1)}   # expected rating / PL: oczekiwana ocena
+        # Probability that a reader rates the lesion as suspicious (4 or 5) – used for Brier / ECE on the binary subset.
+        # PL: Prawdopodobieństwo, że lekarz oceni zmianę jako podejrzaną (4 lub 5) – do Brier / ECE na podzbiorze binarnym.
+        preds["prob_malignant"] = p[:, 3] + p[:, 4]
         preds.update({f"pred_p{k + 1}": p[:, k] for k in range(5)})
         return preds
     if objective == "hard":

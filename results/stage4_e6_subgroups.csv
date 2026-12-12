@@ -1,0 +1,57 @@
+model,subgroup,n,mae,auc
+regression,all,2297,0.483,0.883
+regression,"ambiguous [2.5,3.5]",1188,0.37,0.768
+regression,non-ambiguous,1109,0.604,0.936
+regression,thin slices,1972,0.485,0.876
+regression,thick slices,325,0.467,0.931
+regression,padded cube,310,0.523,0.866
+regression,no padding,1987,0.476,0.886
+regression,1 reader,658,0.641,0.752
+regression,>=2 readers,1639,0.419,0.898
+regression,readers disagree (cross 3),379,0.411,0.856
+regression,diameter 0-6 mm,484,0.468,0.619
+regression,diameter 6-10 mm,1086,0.452,0.683
+regression,diameter 10-20 mm,515,0.512,0.861
+regression,diameter 20-60 mm,212,0.606,0.89
+soft label,all,2297,0.491,0.861
+soft label,"ambiguous [2.5,3.5]",1188,0.348,0.747
+soft label,non-ambiguous,1109,0.645,0.916
+soft label,thin slices,1972,0.49,0.859
+soft label,thick slices,325,0.501,0.885
+soft label,padded cube,310,0.566,0.79
+soft label,no padding,1987,0.48,0.871
+soft label,1 reader,658,0.646,0.722
+soft label,>=2 readers,1639,0.429,0.874
+soft label,readers disagree (cross 3),379,0.374,0.84
+soft label,diameter 0-6 mm,484,0.475,0.52
+soft label,diameter 6-10 mm,1086,0.456,0.601
+soft label,diameter 10-20 mm,515,0.508,0.82
+soft label,diameter 20-60 mm,212,0.669,0.8
+hard label (B3),all,2297,0.976,0.873
+hard label (B3),"ambiguous [2.5,3.5]",1188,1.262,0.751
+hard label (B3),non-ambiguous,1109,0.669,0.932
+hard label (B3),thin slices,1972,0.969,0.872
+hard label (B3),thick slices,325,1.016,0.881
+hard label (B3),padded cube,310,1.039,0.835
+hard label (B3),no padding,1987,0.966,0.878
+hard label (B3),1 reader,658,1.089,0.748
+hard label (B3),>=2 readers,1639,0.93,0.886
+hard label (B3),readers disagree (cross 3),379,1.081,0.852
+hard label (B3),diameter 0-6 mm,484,0.943,0.532
+hard label (B3),diameter 6-10 mm,1086,1.034,0.668
+hard label (B3),diameter 10-20 mm,515,0.915,0.842
+hard label (B3),diameter 20-60 mm,212,0.898,0.857
+B2 boosting,all,2297,0.474,0.927
+B2 boosting,"ambiguous [2.5,3.5]",1188,0.374,0.856
+B2 boosting,non-ambiguous,1109,0.581,0.958
+B2 boosting,thin slices,1972,0.476,0.921
+B2 boosting,thick slices,325,0.464,0.956
+B2 boosting,padded cube,310,0.535,0.889
+B2 boosting,no padding,1987,0.464,0.932
+B2 boosting,1 reader,658,0.644,0.84
+B2 boosting,>=2 readers,1639,0.406,0.937
+B2 boosting,readers disagree (cross 3),379,0.36,0.896
+B2 boosting,diameter 0-6 mm,484,0.474,0.829
+B2 boosting,diameter 6-10 mm,1086,0.437,0.805
+B2 boosting,diameter 10-20 mm,515,0.49,0.872
+B2 boosting,diameter 20-60 mm,212,0.628,0.824
